@@ -1,4 +1,4 @@
-FROM openresty/openresty:alpine-fat
+FROM openresty/openresty:1.31.1.1-bullseye-fat
 
 # allowed domains should be lua match pattern
 ENV DIFFIE_HELLMAN='' \
@@ -12,20 +12,17 @@ ENV DIFFIE_HELLMAN='' \
     REDIS_PORT='6379' \
     REDIS_DB='0' \
     REDIS_KEY_PREFIX='' \
-    RESOLVER_ADDRESS='8.8.8.8'
+    RESOLVER_ADDRESS='1.1.1.1'
 
-# Here we install open resty and generate dhparam.pem file.
-# You can specify DIFFIE_HELLMAN=true to force regeneration of that file on first run
-# also we create fallback ssl keys
-RUN apk --no-cache add bash openssl \
-    && /usr/local/openresty/luajit/bin/luarocks install lua-resty-auto-ssl $AUTO_SSL_VERSION \
-    && openssl req -new -newkey rsa:2048 -days 3650 -nodes -x509 \
-    -subj '/CN=sni-support-required-for-valid-ssl' \
-    -keyout /etc/ssl/resty-auto-ssl-fallback.key \
-    -out /etc/ssl/resty-auto-ssl-fallback.crt \
-    && openssl dhparam -out /usr/local/openresty/nginx/conf/dhparam.pem 2048 \
-    # let's remove default open resty configuration, we'll conditionally add modified version in entrypoint.sh
-    && rm /etc/nginx/conf.d/default.conf
+    RUN apt update; \
+        apt install -y openssl curl make gcc musl-dev luarocks; \
+        luarocks install lua-resty-auto-ssl; \
+        openssl req -new -newkey rsa:2048 -days 3650 -nodes -x509 \
+        -subj '/CN=sni-support-required-for-valid-ssl' \
+        -keyout /etc/ssl/resty-auto-ssl-fallback.key \
+        -out /etc/ssl/resty-auto-ssl-fallback.crt; \
+        openssl dhparam -out /usr/local/openresty/nginx/conf/dhparam.pem 2048; \
+        rm /etc/nginx/conf.d/default.conf;
 
 COPY nginx.conf snippets /usr/local/openresty/nginx/conf/
 COPY entrypoint.sh /entrypoint.sh
