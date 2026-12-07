@@ -1,4 +1,4 @@
-FROM openresty/openresty:1.31.1.1-bullseye-fat
+FROM openresty/openresty:1.31.9.1-bookworm-fat
 
 # allowed domains should be lua match pattern
 ENV DIFFIE_HELLMAN='' \
@@ -15,7 +15,7 @@ ENV DIFFIE_HELLMAN='' \
     RESOLVER_ADDRESS='1.1.1.1'
 
     RUN apt update; \
-        apt install -y openssl curl make gcc musl-dev luarocks; \
+        apt clean; apt update; apt dist-upgrade -y; apt install -y openssl curl make gcc musl-dev luarocks; \
         luarocks install lua-resty-auto-ssl; \
         openssl req -new -newkey rsa:2048 -days 3650 -nodes -x509 \
         -subj '/CN=sni-support-required-for-valid-ssl' \
